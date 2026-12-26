@@ -169,9 +169,21 @@ function speak(text) {
   speechSynthesis.speak(u);
 }
 
+// Answered on this device, so no waiting for the server.
+function quickAnswer(said) {
+  const q = said.toLowerCase().replace(/[?.!,]/g, '').trim();
+  if (/^((what|whats|what's)( is)? )?(the )?(current )?time( is it)?( right)?( now)?$/.test(q))
+    return 'It is ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '.';
+  if (/^((what|whats|what's)( is)? )?(the |today's |todays )?(date|day)( is it)?( today)?$/.test(q))
+    return 'Today is ' + new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '.';
+  return '';
+}
+
 async function send() {
   const text = $('text').value.trim();
   if (!text || busy) return;
+  const quick = quickAnswer(text);
+  if (quick) { $('text').value = ''; add(text, 'me'); add(quick); speak(quick); return; }
   busy = true; $('send').disabled = true; document.body.classList.add('active');
   $('text').value = '';
   add(text, 'me');
