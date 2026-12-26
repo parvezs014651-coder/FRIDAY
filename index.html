@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRIDAY</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#06101d;--ink:#e4f3ff;--soft:#87a9c6;--line:#143a5e;--main:#1ea7ff;--mine:#0b2c4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:980px;margin:auto;padding:12px 16px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+h1{margin:0 auto 0 0;font-size:28px;color:var(--main)}
+h2{font-size:17px;margin:0 0 8px}
+button,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--main)}
+.primary,.on{background:var(--main);border-color:var(--main);color:#fff}
+main{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+#log{height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.msg{padding:8px 12px;border-radius:10px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg)}
+.me{align-self:flex-end;background:var(--mine)}
+.info{font-size:14px;color:var(--soft)}
+#bar{display:flex;gap:8px;margin-top:10px}
+#text{flex:1;min-width:0}
+ul{list-style:none;padding:0;margin:0 0 16px}
+li{display:flex;gap:8px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+video{width:100%;border-radius:8px;transform:scaleX(-1);margin-bottom:6px}
+[hidden]{display:none!important}
+@media(max-width:700px){main{grid-template-columns:1fr}#log{height:40vh}}
+body{background:radial-gradient(circle at 50% 0,#08213d,#000 60%) fixed #000}
+h1{letter-spacing:.25em;text-shadow:0 0 14px var(--main)}
+section{box-shadow:0 0 18px #1ea7ff22}
+.primary,.on{color:#00111f}
+#core{display:block;width:170px;height:170px;margin:0 auto 10px;fill:none;stroke:var(--main);filter:drop-shadow(0 0 6px var(--main))}
+#core g{transform-origin:100px 100px;animation:turn 24s linear infinite}
+#core g+g{animation-duration:14s;animation-direction:reverse}
+#core .dot{fill:var(--main);stroke:none;opacity:.35}
+body.active #core g{animation-duration:3s}
+body.active #core .dot{opacity:.9}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#core g{animation:none}}
+body{font-family:Rajdhani,system-ui,sans-serif;font-size:18px;min-height:100vh;background:linear-gradient(#1ea7ff0d 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,#1ea7ff0d 1px,transparent 1px) 0 0/32px 100%,radial-gradient(circle at 50% 0,#0a2a4d,#000 65%) #000}
+section{border-radius:2px;background:linear-gradient(var(--main),var(--main)) 0 0/28px 2px,linear-gradient(var(--main),var(--main)) 0 0/2px 28px,linear-gradient(var(--main),var(--main)) 100% 100%/28px 2px,linear-gradient(var(--main),var(--main)) 100% 100%/2px 28px,#040c17d9;background-repeat:no-repeat}
+button,input{border-radius:2px}
+.msg{border-left:2px solid var(--main);border-radius:2px}
+#core{width:230px;height:230px;margin-bottom:0}
+#core text{fill:var(--ink);stroke:none;font:600 17px Rajdhani,system-ui,sans-serif;letter-spacing:.2em}
+#state{text-align:center;color:var(--main);margin:0 0 10px}
+#log{height:40vh}
+</style>
+</head>
+<body>
+<header>
+  <h1>FRIDAY</h1>
+  <button id="wakeBtn">Always listen off</button>
+  <button id="speakBtn" class="on">Voice replies on</button>
+  <button id="camBtn">Camera on</button>
+  <button id="faceBtn" hidden>Remember my face</button>
+  <button id="setBtn">Settings</button>
+</header>
+<main>
+  <section>
+    <svg id="core" viewBox="0 0 200 200" aria-hidden="true">
+      <g><circle cx="100" cy="100" r="90" stroke-width="2" stroke-dasharray="150 30 60 40"/><circle cx="100" cy="100" r="78" stroke-width="7" stroke-dasharray="2 8" opacity=".6"/></g>
+      <g><circle cx="100" cy="100" r="62" stroke-width="4" stroke-dasharray="90 40"/><circle cx="100" cy="100" r="48" stroke-width="1"/></g>
+      <circle class="dot" cx="100" cy="100" r="40"/>
+      <text x="102" y="106" text-anchor="middle">FRIDAY</text>
+    </svg>
+    <p id="state" aria-live="polite">Standing by</p>
+    <div id="log" aria-live="polite"></div>
+    <div id="bar">
+      <button id="mic" aria-label="Speak">🎤</button>
+      <input id="text" placeholder="Ask FRIDAY anything" maxlength="4000" aria-label="Message">
+      <button id="send" class="primary">Send</button>
+    </div>
+  </section>
+  <section>
+    <div id="camBox" hidden>
+      <video id="video" autoplay muted playsinline></video>
+      <p id="seen" class="info"></p>
+    </div>
+    <h2>Tasks</h2><ul id="tasks"></ul>
+    <h2>Notes</h2><ul id="notes"></ul>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+let url = get('url'), pass = get('pass'), history = [], speakOn = true, busy = false;
+
+function add(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (cls || '');
+  d.textContent = text;
+  $('log').appendChild(d);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+function settings() {
+  const u = prompt('Paste your web app URL (ends in /exec)', url);
+  if (u === null) return;
+  const p = prompt('Type your passcode', pass);
+  if (p === null) return;
+  url = u.trim(); pass = p;
+  set('url', url); set('pass', pass);
+  refresh();
+}
+
+async function call(body) {
+  if (!url || !pass) throw new Error('Tap Settings and add your URL and passcode.');
+  // A plain-text body keeps the browser from sending a preflight request, which Apps Script cannot answer.
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...body, passcode: pass })
+  });
+  let data;
+  try { data = await r.json(); }
+  catch (e) { throw new Error('The script did not answer properly. Check the /exec URL and that access is set to Anyone.'); }
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+function show(dash) {
+  if (!dash) return;
+  const fill = (el, items, button) => {
+    el.textContent = '';
+    if (!items.length) el.innerHTML = '<li class="info">Nothing yet</li>';
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.textContent = item.text;
+      if (button) {
+        const b = document.createElement('button');
+        b.textContent = '✓';
+        b.title = 'Mark done';
+        b.onclick = async () => {
+          b.disabled = true;
+          try { show((await call({ type: 'done', id: item.id })).dashboard); }
+          catch (e) { add(e.message, 'info'); b.disabled = false; }
+        };
+        li.appendChild(b);
+      }
+      el.appendChild(li);
+    });
+  };
+  fill($('tasks'), dash.tasks.filter(t => t.status === 'open'), true);
+  fill($('notes'), dash.notes, false);
+}
+
+async function refresh() {
+  try { show((await call({ type: 'dashboard' })).dashboard); add('Connected.', 'info'); }
+  catch (e) { add(e.message, 'info'); }
+}
+
+function speak(text) {
+  if (!speakOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = /[\u0900-\u097F]/.test(text) ? 'hi-IN' : 'en-IN';
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-') === u.lang);
+  const female = voices.find(v => /female|heera|neerja|swara|kalpana/i.test(v.name));
+  if (female || voices[0]) u.voice = female || voices[0];
+  u.pitch = 1.1;   // higher number = higher voice
+  u.rate = 1.0;    // higher number = faster speech
+  speechSynthesis.speak(u);
+}
+
+async function send() {
+  const text = $('text').value.trim();
+  if (!text || busy) return;
+  busy = true; $('send').disabled = true; document.body.classList.add('active');
+  $('text').value = '';
+  add(text, 'me');
+  const next = history.slice(-10).concat({ role: 'user', text });
+  try {
+    const data = await call({ type: 'chat', history: next, camera: cameraState });
+    history = next.concat({ role: 'model', text: data.reply });
+    add(data.reply);
+    (data.actionMessages || []).forEach(m => add(m, 'info'));
+    show(data.dashboard);
+    speak(data.reply);
+  } catch (e) {
+    add(e.message, 'info');
+    $('text').value = text;
+  }
+  busy = false; $('send').disabled = false; document.body.classList.remove('active');
+}
+
+$('send').onclick = send;
+$('text').onkeydown = e => { if (e.key === 'Enter') send(); };
+$('setBtn').onclick = settings;
+$('speakBtn').onclick = () => {
+  speakOn = !speakOn;
+  if (!speakOn && window.speechSynthesis) speechSynthesis.cancel();
+  $('speakBtn').textContent = 'Voice replies ' + (speakOn ? 'on' : 'off');
+  $('speakBtn').classList.toggle('on', speakOn);
+};
+
+// Voice input
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+$('mic').onclick = () => {
+  if (!Speech) return add('Voice input needs Chrome or Edge.', 'info');
+  if (always) return add('Already listening. Say "Hey Friday".', 'info');
+  const rec = new Speech();
+  rec.lang = 'en-IN';
+  rec.onresult = e => { $('text').value = e.results[0][0].transcript; send(); };
+  rec.onerror = e => add('Microphone problem: ' + e.error, 'info');
+  rec.onend = () => { $('mic').classList.remove('on'); if (!busy) document.body.classList.remove('active'); };
+  try { rec.start(); $('mic').classList.add('on'); document.body.classList.add('active'); } catch (e) {}
+};
+
+// "Hey Friday" wake word. Only speech that starts with it (or follows a reply) is sent.
+const WAKE = /^\s*(?:hey|hi|ok|okay)[\s,]+(?:friday|फ्राइडे)[\s,.!?]*/i;
+let always = false, ear = null, followUntil = 0, followNext = false;
+
+function setAlways(on) {
+  always = on;
+  $('wakeBtn').textContent = 'Always listen ' + (on ? 'on' : 'off');
+  $('wakeBtn').classList.toggle('on', on);
+  if (!on) { followUntil = 0; followNext = false; if (ear) ear.abort(); }
+}
+
+function heard(said) {
+  if (/\bstop listening\b/i.test(said) && (WAKE.test(said) || Date.now() < followUntil)) {
+    setAlways(false); return add('Stopped listening.', 'info');
+  }
+  if (!WAKE.test(said) && Date.now() > followUntil) return;
+  const command = said.replace(WAKE, '').trim();
+  followUntil = 0;
+  if (!command) { followNext = true; add('Yes?'); return speak('Yes?'); }
+  $('text').value = command;
+  send().then(() => { followNext = true; });
+}
+
+function listen() {
+  ear = new Speech();
+  ear.lang = 'en-IN';
+  ear.continuous = true;
+  ear.onresult = e => heard(e.results[e.results.length - 1][0].transcript.trim());
+  ear.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'audio-capture') { setAlways(false); add('Microphone problem: ' + e.error, 'info'); }
+  };
+  ear.onend = () => { ear = null; };
+  try { ear.start(); } catch (e) { ear = null; }
+}
+
+// Pause while FRIDAY is thinking or talking, then start listening again.
+setInterval(() => {
+  const talking = window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending);
+  if (always && (busy || talking)) { if (ear) ear.abort(); }
+  else if (always) {
+    if (followNext) { followUntil = Date.now() + 8000; followNext = false; }
+    if (!ear) listen();
+  }
+  const label = busy ? 'Thinking' : talking ? 'Speaking' : !always ? 'Standing by'
+    : Date.now() < followUntil ? 'Listening' : 'Say “Hey Friday”';
+  $('state').textContent = label;
+  document.body.classList.toggle('active', label === 'Thinking' || label === 'Speaking' || label === 'Listening' || $('mic').classList.contains('on'));
+}, 500);
+
+$('wakeBtn').onclick = () => {
+  if (!Speech) return add('Voice input needs Chrome or Edge.', 'info');
+  setAlways(!always);
+};
+
+// Camera and face recognition (runs on this device)
+const LIB = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let stream = null, cameraState = 'off', lastFace = null, lastX = null, ready = false;
+
+async function loadFaceLibrary() {
+  if (ready) return;
+  if (!window.faceapi) await new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = LIB + 'dist/face-api.js';
+    s.onload = ok;
+    s.onerror = () => { s.remove(); fail(new Error('Could not load face recognition.')); };
+    document.head.appendChild(s);
+  });
+  const nets = faceapi.nets, path = LIB + 'model/';
+  await nets.tinyFaceDetector.loadFromUri(path);
+  await nets.faceLandmark68Net.loadFromUri(path);
+  await nets.faceRecognitionNet.loadFromUri(path);
+  ready = true;
+}
+
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; cameraState = 'off'; lastFace = lastX = null;
+  $('camBox').hidden = $('faceBtn').hidden = true;
+  $('camBtn').textContent = 'Camera on';
+}
+
+async function watch(mine) {
+  if (stream !== mine) return;
+  try {
+    const video = $('video');
+    const found = await faceapi
+      .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+      .withFaceLandmarks().withFaceDescriptor();
+    if (stream !== mine) return;
+    if (!found) { cameraState = 'no face in view'; lastFace = lastX = null; }
+    else {
+      lastFace = found.descriptor;
+      const box = found.detection.box;
+      const x = (box.x + box.width / 2) / video.videoWidth;
+      const saved = get('face');
+      const who = !saved ? 'a face' :
+        faceapi.euclideanDistance(lastFace, JSON.parse(saved)) < 0.55 ? 'my face recognised' : 'an unknown face';
+      // The camera image is not mirrored, so a larger x means the person moved to their left.
+      const move = lastX === null || Math.abs(x - lastX) < 0.06 ? 'still' : x > lastX ? 'moving left' : 'moving right';
+      lastX = x;
+      cameraState = who + ', ' + move + (box.width / video.videoWidth > 0.4 ? ', close to the screen' : '');
+    }
+    $('seen').textContent = cameraState;
+  } catch (e) { $('seen').textContent = 'Camera check failed: ' + e.message; }
+  setTimeout(() => watch(mine), 1200);
+}
+
+$('camBtn').onclick = async () => {
+  if (stream) return stopCamera();
+  $('camBtn').disabled = true;
+  try {
+    add('Starting camera. The first time can take a little while.', 'info');
+    await loadFaceLibrary();
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+    $('video').srcObject = stream;
+    await $('video').play();
+    $('camBox').hidden = $('faceBtn').hidden = false;
+    $('camBtn').textContent = 'Camera off';
+    watch(stream);
+  } catch (e) { stopCamera(); add('Camera problem: ' + e.message, 'info'); }
+  $('camBtn').disabled = false;
+};
+
+$('faceBtn').onclick = () => {
+  if (!lastFace) return add('Look at the camera, then try again.', 'info');
+  set('face', JSON.stringify(Array.from(lastFace)));
+  add('Face remembered on this device.', 'info');
+};
+
+if (url && pass) refresh();
+else add('Welcome. Tap Settings to connect.', 'info');
+</script>
+</body>
+</html>
