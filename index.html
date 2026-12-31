@@ -373,7 +373,7 @@ else add('Welcome. Tap Settings to connect.', 'info');
     if (typeof setAlways === 'function') setAlways(false);
     frame = document.createElement('iframe');
     frame.src = 'live.html?v=' + Date.now();
-    frame.allow = 'microphone';
+    frame.allow = 'microphone; camera';
     frame.style.cssText = 'display:block;width:100%;max-width:980px;height:75vh;margin:auto;border:1px solid #1ea7ff';
     frame.onload = () => frame.contentDocument.querySelector('a')?.parentElement.remove();
     document.querySelector('header').after(frame);
