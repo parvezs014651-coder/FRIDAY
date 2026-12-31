@@ -38,6 +38,7 @@ let ws = null, mic = null, inCtx = null, outCtx = null, playAt = 0, playing = []
 
 const state = t => { $('state').textContent = t; };
 function write(speaker, text) {
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
   if (speaker !== who) {
     who = speaker;
     line = document.createElement('p');
@@ -45,7 +46,7 @@ function write(speaker, text) {
     $('log').appendChild(line);
   }
   line.textContent += text;
-  line.scrollIntoView();
+  if (atBottom) line.scrollIntoView({ block: 'end' });
 }
 
 async function call(body) {
@@ -69,7 +70,9 @@ const APPS = {
   maps: 'https://maps.google.com', calendar: 'https://calendar.google.com', drive: 'https://drive.google.com',
   github: 'https://github.com', google: 'https://www.google.com'
 };
+const opened = {};
 const TOOLS = [
+  tool('close_app', 'Close a tab that you opened earlier', { app: str('App name, or "search", or "all"') }),
   tool('start_timer', 'Start a countdown timer or alarm', { minutes: str('Minutes from now'), label: str('What it is for') }),
   tool('set_volume', 'Set how loud your own voice is', { level: str('0 to 100') }),
   { name: 'mute_mic', description: 'Mute the microphone. Only a button can unmute it.', behavior: 'NON_BLOCKING' },
@@ -110,6 +113,7 @@ function play(b64) {
   buf.getChannelData(0).set(Float32Array.from(pcm, v => v / 32768));
   const src = outCtx.createBufferSource();
   src.buffer = buf;
+  if (outCtx.state !== 'running') outCtx.resume();
   if (!gain) { gain = outCtx.createGain(); gain.gain.value = volume; gain.connect(outCtx.destination); }
   src.connect(gain);
   playAt = Math.max(playAt, outCtx.currentTime);
@@ -145,7 +149,7 @@ function setMuted(on) {
 // The browser may block a new tab, so a link to tap is always shown too.
 function openPage(address, label) {
   const tab = window.open(address, '_blank');
-  if (tab) { tab.opener = null; return 'Opened in a new tab.'; }
+  if (tab) { tab.opener = null; opened[label.split(':')[0]] = tab; return 'Opened in a new tab.'; }
   const a = document.createElement('a');
   a.href = address; a.target = '_blank'; a.rel = 'noopener';
   a.textContent = 'Open ' + label + ' (allow pop-ups to open it automatically)';
@@ -168,6 +172,18 @@ function localTool(name, args) {
     if (!(m > 0 && m <= 1440)) return 'Give a time between 0 and 1440 minutes.';
     setTimeout(() => ring(args.label), m * 60000);
     return 'Timer set. It works only while this page stays open.';
+  }
+  if (name === 'close_app') {
+    const key = String(args.app).toLowerCase();
+    const names = key === 'all' ? Object.keys(opened) : [key];
+    let closed = 0;
+    names.forEach(n => {
+      const t = opened[n];
+      if (t && !t.closed) { t.close(); closed++; }
+      delete opened[n];
+    });
+    return closed ? 'Asked the browser to close ' + closed + ' tab(s).'
+      : 'I cannot close that tab. Please close it yourself.';
   }
   if (name === 'mute_mic') { setMuted(true); return 'Microphone muted.'; }
   if (name === 'open_search')
