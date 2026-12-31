@@ -357,5 +357,29 @@ $('faceBtn').onclick = () => {
 if (url && pass) refresh();
 else add('Welcome. Tap Settings to connect.', 'info');
 </script>
+<script>
+(() => {
+  const btn = document.createElement('button');
+  btn.textContent = '🎙 Live talk';
+  document.querySelector('header').appendChild(btn);
+  let frame = null;
+  btn.onclick = () => {
+    if (frame) { // closing also stops the live microphone
+      frame.remove(); frame = null;
+      btn.textContent = '🎙 Live talk';
+      refresh();
+      return;
+    }
+    if (typeof setAlways === 'function') setAlways(false);
+    frame = document.createElement('iframe');
+    frame.src = 'live.html';
+    frame.allow = 'microphone';
+    frame.style.cssText = 'display:block;width:100%;max-width:980px;height:75vh;margin:auto;border:1px solid #1ea7ff';
+    frame.onload = () => frame.contentDocument.querySelector('a')?.parentElement.remove();
+    document.querySelector('header').after(frame);
+    btn.textContent = 'Close live talk';
+  };
+})();
+</script>
 </body>
 </html>
