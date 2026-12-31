@@ -252,7 +252,7 @@ async function runTool(f, socket) {
     const local = localTool(f.name, args);
     if (local !== null) result = await local;
     else if (!approved(f.name, args)) result = 'Not sent. The user did not approve it.';
-    else result = (await call({ type: 'tool', name: f.name, args })).result;
+    else result = (await call({ type: 'tool', name: f.name, args: /_email$/.test(f.name) ? { ...args, confirmed: true } : args })).result; // approved() has already asked
     if (f.name === 'get_data') keep(result);
     if (f.name === 'read_emails') JSON.parse(result).forEach(m => { senders[m.id] = m.from; });
   }
