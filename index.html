@@ -59,6 +59,8 @@ button,input{border-radius:2px}
   <button id="speakBtn" class="on">Voice replies on</button>
   <button id="camBtn">Camera on</button>
   <button id="faceBtn" hidden>Remember my face</button>
+  <button id="musicBtn">🎵 Choose song</button>
+  <input id="musicFile" type="file" accept="audio/*" hidden>
   <button id="setBtn">Settings</button>
 </header>
 <main>
@@ -86,6 +88,7 @@ button,input{border-radius:2px}
     <h2>Notes</h2><ul id="notes"></ul>
   </section>
 </main>
+<script src="sound.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const get = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -243,6 +246,7 @@ function heard(said) {
   if (!WAKE.test(said) && Date.now() > followUntil) return;
   const command = said.replace(WAKE, '').trim();
   followUntil = 0;
+  window.FridaySound?.chime().catch(() => {});
   if (!command) { followNext = true; add('Yes?'); return speak('Yes?'); }
   $('text').value = command;
   send().then(() => { followNext = true; });
@@ -263,7 +267,7 @@ function listen() {
 // Pause while FRIDAY is thinking or talking, then start listening again.
 setInterval(() => {
   const talking = window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending);
-  if (always && (busy || talking)) { if (ear) ear.abort(); }
+  if (always && (busy || talking || window.FridaySound?.playing)) { if (ear) ear.abort(); }
   else if (always) {
     if (followNext) { followUntil = Date.now() + 8000; followNext = false; }
     if (!ear) listen();
@@ -277,6 +281,10 @@ setInterval(() => {
 $('wakeBtn').onclick = () => {
   if (!Speech) return add('Voice input needs Chrome or Edge.', 'info');
   setAlways(!always);
+  // Listening pauses while the song plays, then starts.
+  if (always) window.FridaySound?.once().then(played => {
+    if (played && always) { add('Welcome home, boss.'); speak('Welcome home, boss.'); }
+  });
 };
 
 // Camera and face recognition (runs on this device)
@@ -352,6 +360,15 @@ $('faceBtn').onclick = () => {
   if (!lastFace) return add('Look at the camera, then try again.', 'info');
   set('face', JSON.stringify(Array.from(lastFace)));
   add('Face remembered on this device.', 'info');
+};
+
+document.addEventListener('pointerdown', () => window.FridaySound?.stop(), true);
+$('musicBtn').onclick = () => $('musicFile').click();
+$('musicFile').onchange = async () => {
+  const file = $('musicFile').files[0];
+  if (!file) return;
+  try { await FridaySound.save(file); add('Song saved on this device. It plays when FRIDAY first starts listening.', 'info'); }
+  catch (e) { add('Could not save that song.', 'info'); }
 };
 
 if (url && pass) refresh();
