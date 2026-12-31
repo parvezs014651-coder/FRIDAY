@@ -22,6 +22,7 @@ a{color:#1ea7ff}
   <div id="ring"></div>
   <p id="state">Tap Talk to start</p>
   <button id="talk">Talk</button>
+  <button id="mute">Mute mic</button>
   <p><a href="./">Back to chat page</a></p>
   <div id="log" aria-live="polite"></div>
 </main>
@@ -58,7 +59,16 @@ const tool = (name, description, props) => ({
   name, description, behavior: 'NON_BLOCKING',
   parameters: { type: 'OBJECT', properties: props, required: Object.keys(props) }
 });
+const APPS = {
+  youtube: 'https://www.youtube.com', gmail: 'https://mail.google.com', whatsapp: 'https://web.whatsapp.com',
+  maps: 'https://maps.google.com', calendar: 'https://calendar.google.com', drive: 'https://drive.google.com',
+  github: 'https://github.com', google: 'https://www.google.com'
+};
 const TOOLS = [
+  tool('set_volume', 'Set how loud your own voice is', { level: str('0 to 100') }),
+  { name: 'mute_mic', description: 'Mute the microphone. Only a button can unmute it.', behavior: 'NON_BLOCKING' },
+  tool('google_search', 'Open a Google search for the user', { query: str('Search words') }),
+  tool('open_app', 'Open a website or app', { app: str('One of: ' + Object.keys(APPS).join(', ')) }),
   { name: 'read_emails', description: 'Read the latest inbox emails from the past week', behavior: 'NON_BLOCKING' },
   { name: 'get_schedule', description: 'Read calendar events for the next 7 days', behavior: 'NON_BLOCKING' },
   tool('send_email', 'Send a new email', { to: str('Recipient email address'), subject: str('Subject'), body: str('Message') }),
@@ -75,7 +85,7 @@ function stop(message) {
   if (mic) mic.getTracks().forEach(t => t.stop());
   if (inCtx) inCtx.close();
   if (outCtx) outCtx.close();
-  ws = mic = inCtx = outCtx = null; playing = []; who = '';
+  ws = mic = inCtx = outCtx = gain = null; muted = false; $('mute').textContent = 'Mute mic'; playing = []; who = '';
   document.body.className = '';
   $('talk').textContent = 'Talk';
   state(message || 'Tap Talk to start');
@@ -94,7 +104,8 @@ function play(b64) {
   buf.getChannelData(0).set(Float32Array.from(pcm, v => v / 32768));
   const src = outCtx.createBufferSource();
   src.buffer = buf;
-  src.connect(outCtx.destination);
+  if (!gain) { gain = outCtx.createGain(); gain.gain.value = volume; gain.connect(outCtx.destination); }
+  src.connect(gain);
   playAt = Math.max(playAt, outCtx.currentTime);
   src.start(playAt);
   playAt += buf.duration;
@@ -107,7 +118,7 @@ function sendMic() {
   const node = inCtx.createScriptProcessor(2048, 1, 1);
   node.onaudioprocess = e => {
     if (!ws || ws.readyState !== 1) return;
-    const pcm = Int16Array.from(e.inputBuffer.getChannelData(0), v => Math.max(-1, Math.min(1, v)) * 32767);
+    const pcm = Int16Array.from(e.inputBuffer.getChannelData(0), v => muted ? 0 : Math.max(-1, Math.min(1, v)) * 32767);
     const data = btoa(String.fromCharCode(...new Uint8Array(pcm.buffer)));
     ws.send(JSON.stringify({ realtimeInput: { audio: { data, mimeType: 'audio/pcm;rate=16000' } } }));
   };
@@ -116,6 +127,44 @@ function sendMic() {
 }
 
 const senders = {};
+let volume = 1, gain = null, muted = false;
+
+function setMuted(on) {
+  muted = on;
+  $('mute').textContent = on ? 'Unmute mic' : 'Mute mic';
+  if (ws) state(on ? 'Mic muted. Tap Unmute mic.' : 'Listening. Just speak.');
+}
+
+// The browser may block a new tab, so a link to tap is always shown too.
+function openPage(address, label) {
+  const a = document.createElement('a');
+  a.href = address; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = 'Open ' + label;
+  const p = document.createElement('p');
+  p.appendChild(a); $('log').appendChild(p); p.scrollIntoView();
+  who = '';
+  window.open(address, '_blank', 'noopener');
+  return 'A link is on screen, and a new tab opens if the browser allows it.';
+}
+
+// These run on this device, without Apps Script.
+function localTool(name, args) {
+  if (name === 'set_volume') {
+    const n = Number(args.level);
+    if (!Number.isFinite(n)) return 'Give a number from 0 to 100.';
+    volume = Math.max(0, Math.min(100, n)) / 100;
+    if (gain) gain.gain.value = volume;
+    return 'Voice volume is ' + Math.round(volume * 100) + ' percent.';
+  }
+  if (name === 'mute_mic') { setMuted(true); return 'Microphone muted.'; }
+  if (name === 'google_search')
+    return openPage('https://www.google.com/search?q=' + encodeURIComponent(args.query), 'search: ' + args.query);
+  if (name === 'open_app') {
+    const key = String(args.app).toLowerCase();
+    return APPS[key] ? openPage(APPS[key], key) : 'That app is not on the list.';
+  }
+  return null;
+}
 
 // Nothing is sent unless you press OK. The model cannot skip this.
 function approved(name, args) {
@@ -130,7 +179,9 @@ async function runTool(f, socket) {
   let result;
   try {
     const args = f.args || {};
-    if (!approved(f.name, args)) result = 'Not sent. The user did not approve it.';
+    const local = localTool(f.name, args);
+    if (local !== null) result = local;
+    else if (!approved(f.name, args)) result = 'Not sent. The user did not approve it.';
     else result = (await call({ type: 'tool', name: f.name, args })).result;
     if (f.name === 'read_emails') JSON.parse(result).forEach(m => { senders[m.id] = m.from; });
   }
@@ -180,6 +231,7 @@ async function start() {
   } catch (e) { stop('Problem: ' + e.message); }
 }
 
+$('mute').onclick = () => setMuted(!muted);
 $('talk').onclick = () => (mic || ws || inCtx) ? stop() : start();
 </script>
 </body>
