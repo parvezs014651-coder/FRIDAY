@@ -257,6 +257,8 @@ async function runTool(f, socket) {
     if (f.name === 'read_emails') JSON.parse(result).forEach(m => { senders[m.id] = m.from; });
   }
   catch (e) { result = 'Failed: ' + e.message; }
+  // Show on screen what each tool did, so problems can be seen.
+  write('Tool', f.name + ': ' + (String(result).startsWith('[') ? 'got data' : String(result).slice(0, 200)) + ' '); who = '';
   if (ws === socket && socket.readyState === 1)
     socket.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: f.id, name: f.name, response: { result } }] } }));
 }
