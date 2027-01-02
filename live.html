@@ -68,7 +68,7 @@ h2{font-size:15px;margin:14px 0 6px;color:#1ea7ff}
   <form id="taskForm"><input id="taskText" placeholder="New task" maxlength="500" aria-label="New task"><button>Add</button></form>
   <ul id="tasks"></ul>
   <h2>✋ Hand signs (camera on)</h2>
-  <p>👍 louder · 👎 softer · ✋ stop · ✊ mute · ✌️ unmute<br>☝️ scroll chat up · 👇 scroll down<br>🤟 hold 2 seconds: camera off<br>🤏 pinch and move up or down: volume<br>👌 play or pause music<br>Three fingers: news</p>
+  <p>👍 louder · 👎 softer · ✋ stop · ✊ mute · ✌️ unmute<br>☝️ scroll chat up · 👇 scroll down<br>🤟 hold 2 seconds: camera off<br>🤏 pinch and move up or down: volume<br>👌 play or pause music<br>Three fingers: news<br>👋 swipe: next or previous song · wave: hello<br>🖐️🖐️ both palms: shut down<br>🤫 finger on lips: quiet and mute</p>
 </div>
 <script src="sound.js"></script>
 <script>
@@ -509,6 +509,8 @@ async function look(mine) {
     // The biggest face is the person nearest the camera.
     all.sort((x, y) => y.detection.box.area - x.detection.box.area);
     face = all.length ? all[0].descriptor : null;
+    const lips = all.length ? all[0].landmarks.getMouth() : null, frame = $('video');
+    mouth = lips && { x: lips.reduce((sum, p) => sum + p.x, 0) / lips.length / frame.videoWidth, y: lips.reduce((sum, p) => sum + p.y, 0) / lips.length / frame.videoHeight };
     const count = seenCount = all.length;
     const names = all.map(f => nameOf(f.descriptor)); // same order: nearest person first
     const known = [...new Set(names.filter(Boolean))];
@@ -583,7 +585,8 @@ async function loadHands() {
   const { FilesetResolver, GestureRecognizer } = await import(HANDS + 'vision_bundle.mjs');
   recognizer = await GestureRecognizer.createFromOptions(await FilesetResolver.forVisionTasks(HANDS + 'wasm'), {
     baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task' },
-    runningMode: 'VIDEO'
+    runningMode: 'VIDEO',
+    numHands: 2
   });
 }
 
@@ -621,14 +624,47 @@ function pinchVolume(name, points) {
   pinchY = y;
 }
 
+// An open palm that travels one way is a swipe. One that goes back and forth is a wave.
+let path = [], restUntil = 0;
+function palmMotion(x, now) {
+  path = path.filter(p => now - p.t < 1500).concat({ x, t: now });
+  const turns = [];
+  let from = path[0].x, way = 0;
+  path.forEach(p => {
+    const step = p.x - from;
+    if (Math.abs(step) < 0.05) return;
+    const next = Math.sign(step);
+    if (way && next !== way) turns.push(p.t);
+    way = next; from = p.x;
+  });
+  if (turns.length >= 2) return 'Wave';
+  const recent = path.filter(p => now - p.t < 600);
+  const travel = x - recent[0].x;
+  // The camera picture is not mirrored: a smaller x is a move to your right.
+  if (!turns.length && Math.abs(travel) > 0.28) return travel < 0 ? 'Swipe_Right' : 'Swipe_Left';
+  return Math.abs(travel) > 0.05 ? 'Moving' : '';
+}
+
+function motionAction(move) {
+  if (move === 'Wave') {
+    $('seen').textContent = '👋 Hi!';
+    if (ws && ws.readyState === 1) tell('I just waved at you. Greet me in one short, cheerful sentence.');
+  } else if (!songs.length) $('seen').textContent = 'Swipe changes songs. Choose songs from the menu first.';
+  else $(move === 'Swipe_Right' ? 'next' : 'prev').click();
+}
+
+let mouth = null; // where your mouth is in the camera picture, if a face is seen
+const onLips = (points) => !!mouth && !!points && Math.hypot(points[8].x - mouth.x, points[8].y - mouth.y) < 0.08;
+
 // A sign must be held for 3 checks. Volume keeps changing while the thumb stays up or down.
 function handSign(name) {
   held = name === sign ? held + 1 : 1;
   sign = name;
   if (held < 3) return;
-  if (name === 'Point_Up' || name === 'Point_Down') return void $('log').scrollBy({ top: name === 'Point_Up' ? -90 : 90, behavior: 'smooth' });
+  if (name === 'Both_Palms') { if (held === 7) actions.off(); return; }
+  if (name === 'Point_Up' || name === 'Point_Down') return void $('log').scrollBy({ top: name === 'Point_Up' ? -60 : 60, behavior: 'smooth' });
   // Held for about 2 seconds, so the camera does not close by accident.
-  if (name === 'ILoveYou') { if (held === 8) $('camBtn').click(); return; }
+  if (name === 'ILoveYou') { if (held === 14) $('camBtn').click(); return; }
   if ((name === 'Thumb_Up' || name === 'Thumb_Down') && held % 3 === 0) return setVolume(volume + (name === 'Thumb_Up' ? 0.1 : -0.1));
   if (held !== 3) return;
   if (name === 'OK') {
@@ -636,6 +672,7 @@ function handSign(name) {
     else if (!songs.length) $('seen').textContent = 'Choose songs first, from the menu.';
     else $('playBtn').click();
   }
+  if (name === 'Hush') { if (playing.length) { hush = true; quiet(); } closeSong(); pauseSong(); setMuted(true); }
   if (name === 'Three') ask('Tell me the top news headlines.');
   if (name === 'Open_Palm') { if (playing.length) { hush = true; quiet(); } closeSong(); pauseSong(); }
   if (name === 'Closed_Fist') setMuted(true);
@@ -647,10 +684,19 @@ setInterval(() => {
   if (!cam || !recognizer || !v.videoWidth) { sign = ''; held = 0; return; }
   const seen = recognizer.recognizeForVideo(v, performance.now());
   const found = seen.gestures[0]?.[0];
-  const name = handShape(seen.landmarks[0]) || (found && found.score > 0.6 ? found.categoryName : '');
-  pinchVolume(name, seen.landmarks[0]);
+  const hands = seen.landmarks, now = performance.now();
+  let name = handShape(hands[0]) || (found && found.score > 0.6 ? found.categoryName : '');
+  if (seen.gestures.length === 2 && seen.gestures.every(g => g[0]?.categoryName === 'Open_Palm')) { name = 'Both_Palms'; path = []; }
+  else if (name === 'Open_Palm') {
+    const move = palmMotion(hands[0][0].x, now);
+    if (now < restUntil) name = '';
+    else if (move === 'Wave' || move.startsWith('Swipe')) { motionAction(move); restUntil = now + 2000; path = []; name = ''; }
+    else if (move === 'Moving') name = '';
+  } else path = [];
+  if (name === 'Point_Up' && onLips(hands[0])) name = 'Hush';
+  pinchVolume(name, hands[0]);
   handSign(name);
-}, 250);
+}, 150);
 
 // Opened from the phone shortcut: one tap anywhere starts listening.
 if (location.search.includes('auto=1')) {
