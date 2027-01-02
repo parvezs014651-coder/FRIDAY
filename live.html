@@ -36,6 +36,7 @@ h2{font-size:15px;margin:14px 0 6px;color:#1ea7ff}
 #tasks li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #123a63}
 #tasks button{padding:0 8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#yt iframe{width:min(360px,90vw);height:200px;border:0}
 </style>
 </head>
 <body>
@@ -45,6 +46,8 @@ h2{font-size:15px;margin:14px 0 6px;color:#1ea7ff}
   <p id="state" aria-live="polite">Tap the circle to talk</p>
   <video id="video" autoplay muted playsinline hidden></video>
   <p id="seen"></p>
+  <div id="yt"></div>
+  <button id="ytClose" hidden>✕ Close song</button>
   <div id="log" aria-live="polite"></div>
   <form id="bar"><input id="ask" placeholder="Ask FRIDAY anything" maxlength="4000" aria-label="Message" autocomplete="off"><button>Send</button></form>
 </main>
@@ -65,7 +68,7 @@ h2{font-size:15px;margin:14px 0 6px;color:#1ea7ff}
   <form id="taskForm"><input id="taskText" placeholder="New task" maxlength="500" aria-label="New task"><button>Add</button></form>
   <ul id="tasks"></ul>
   <h2>✋ Hand signs (camera on)</h2>
-  <p>👍 louder · 👎 softer · ✋ stop · ✊ mute · ✌️ unmute</p>
+  <p>👍 louder · 👎 softer · ✋ stop · ✊ mute · ✌️ unmute<br>☝️ scroll chat up · 👇 scroll down<br>🤟 hold 2 seconds: camera off<br>🤏 pinch and move up or down: volume<br>👌 play or pause music<br>Three fingers: news</p>
 </div>
 <script src="sound.js"></script>
 <script>
@@ -172,7 +175,8 @@ const TOOLS = [
   tool('set_volume', 'Set how loud your own voice is', { level: str('0 to 100') }),
   { name: 'mute_mic', description: 'Mute the microphone. Only a button can unmute it.', behavior: 'NON_BLOCKING' },
   tool('open_search', 'Open a Google search page, only when the user asks to open or show one', { query: str('Search words') }),
-  tool('play_song', 'Find a song on YouTube when the user asks to play one', { name: str('Song name, with singer or film if known') }),
+  tool('play_song', 'Play a song from YouTube when the user asks to play one', { name: str('Song name, with singer or film if known') }),
+  { name: 'stop_song', description: 'Stop the song that is playing', behavior: 'NON_BLOCKING' },
   tool('remember_face', 'Save the face now on camera, only when the user asks and gives a name', { name: str('Name of the person') }),
   tool('forget_face', 'Delete a saved face', { name: str('Name of the person') }),
   { name: 'forget_talks', description: 'Erase the saved conversation history, only when the user asks', behavior: 'NON_BLOCKING' },
@@ -321,11 +325,8 @@ function localTool(name, args) {
   }
   if (name === 'close_app') return closeTabs(String(args.app).toLowerCase());
   if (name === 'mute_mic') { setMuted(true); return 'Microphone muted.'; }
-  if (name === 'play_song') {
-    const result = openPage('https://www.youtube.com/results?search_query=' + encodeURIComponent(args.name), 'youtube: ' + args.name);
-    setMuted(true); // so the song is not heard as your voice
-    return result + ' The search results are open; the user taps a video to play it. The mic is muted until they tap Unmute mic.';
-  }
+  if (name === 'play_song') return playYouTube(args.name);
+  if (name === 'stop_song') { closeSong(); pauseSong(); return 'Song stopped.'; }
   if (name === 'remember_face') return saveFaceAs(args.name);
   if (name === 'forget_face') return forgetFace(args.name);
   if (name === 'forget_talks') {
@@ -592,14 +593,51 @@ function setVolume(v) {
   $('seen').textContent = 'Voice volume ' + Math.round(volume * 100) + '%';
 }
 
+// Shapes read from the 21 points of the hand.
+function handShape(points) {
+  if (!points) return '';
+  const gap = (a, b) => Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
+  const out = tip => gap(tip, 0) > gap(tip - 2, 0) * 1.15; // finger is stretched
+  const [index, middle, ring, little] = [8, 12, 16, 20].map(out);
+  if (gap(4, 8) < gap(9, 0) * 0.3) { // thumb and index touching
+    if (middle && ring && little) return 'OK';
+    if (!middle && !ring && !little && gap(8, 0) > gap(5, 0) * 1.1) return 'Pinch';
+    return '';
+  }
+  if (index && middle && ring && !little) return 'Three';
+  if (!index || middle || ring || little) return '';
+  const rise = points[5].y - points[8].y, side = Math.abs(points[8].x - points[5].x);
+  return Math.abs(rise) < side ? '' : rise > 0 ? 'Point_Up' : 'Point_Down';
+}
+
+// Pinch works like a slider: move the hand up for louder, down for softer.
+let pinchY = null;
+function pinchVolume(name, points) {
+  if (name !== 'Pinch') { pinchY = null; return; }
+  const y = points[8].y;
+  if (pinchY === null) { pinchY = y; return; }
+  if (Math.abs(pinchY - y) < 0.02) return; // ignore a shaky hand
+  setVolume(volume + (pinchY - y) * 2.5);
+  pinchY = y;
+}
+
 // A sign must be held for 3 checks. Volume keeps changing while the thumb stays up or down.
 function handSign(name) {
   held = name === sign ? held + 1 : 1;
   sign = name;
   if (held < 3) return;
+  if (name === 'Point_Up' || name === 'Point_Down') return void $('log').scrollBy({ top: name === 'Point_Up' ? -90 : 90, behavior: 'smooth' });
+  // Held for about 2 seconds, so the camera does not close by accident.
+  if (name === 'ILoveYou') { if (held === 8) $('camBtn').click(); return; }
   if ((name === 'Thumb_Up' || name === 'Thumb_Down') && held % 3 === 0) return setVolume(volume + (name === 'Thumb_Up' ? 0.1 : -0.1));
   if (held !== 3) return;
-  if (name === 'Open_Palm') { if (playing.length) { hush = true; quiet(); } pauseSong(); }
+  if (name === 'OK') {
+    if (video) { tellVideo(videoPaused ? 'playVideo' : 'pauseVideo'); videoPaused = !videoPaused; }
+    else if (!songs.length) $('seen').textContent = 'Choose songs first, from the menu.';
+    else $('playBtn').click();
+  }
+  if (name === 'Three') ask('Tell me the top news headlines.');
+  if (name === 'Open_Palm') { if (playing.length) { hush = true; quiet(); } closeSong(); pauseSong(); }
   if (name === 'Closed_Fist') setMuted(true);
   if (name === 'Victory') setMuted(false);
 }
@@ -607,8 +645,11 @@ function handSign(name) {
 setInterval(() => {
   const v = $('video');
   if (!cam || !recognizer || !v.videoWidth) { sign = ''; held = 0; return; }
-  const found = recognizer.recognizeForVideo(v, performance.now()).gestures[0]?.[0];
-  handSign(found && found.score > 0.6 ? found.categoryName : '');
+  const seen = recognizer.recognizeForVideo(v, performance.now());
+  const found = seen.gestures[0]?.[0];
+  const name = handShape(seen.landmarks[0]) || (found && found.score > 0.6 ? found.categoryName : '');
+  pinchVolume(name, seen.landmarks[0]);
+  handSign(name);
 }, 250);
 
 // Opened from the phone shortcut: one tap anywhere starts listening.
@@ -622,8 +663,34 @@ $('mute').onclick = () => setMuted(!muted);
 $('talk').onclick = () => (mic || ws || inCtx) ? stop() : start();
 
 // ---- Dashboard ----
-const songOn = () => { const a = $('audio'); return !!a && a.paused === false; };
-const pauseSong = () => { if (songOn()) $('audio').pause(); };
+let video = null, videoPaused = false; // the YouTube player
+const audioOn = () => { const a = $('audio'); return !!a && a.paused === false; };
+const songOn = () => audioOn() || (!!video && !videoPaused); // the mic ignores sound while this is true
+const tellVideo = func => video?.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com');
+const pauseSong = () => { if (audioOn()) $('audio').pause(); if (video) { tellVideo('pauseVideo'); videoPaused = true; } };
+
+function closeSong() {
+  video?.remove(); video = null; videoPaused = false;
+  $('ytClose').hidden = true;
+}
+
+async function playYouTube(name) {
+  let song;
+  try { song = JSON.parse((await call({ type: 'tool', name: 'find_song', args: { query: name } })).result); }
+  catch (e) {
+    openPage('https://www.youtube.com/results?search_query=' + encodeURIComponent(name), 'youtube: ' + name);
+    return 'Could not play it here (' + e.message + '). Opened the search instead.';
+  }
+  closeSong(); pauseSong();
+  video = document.createElement('iframe');
+  video.allow = 'autoplay; encrypted-media';
+  video.referrerPolicy = 'strict-origin-when-cross-origin';
+  video.src = 'https://www.youtube.com/embed/' + encodeURIComponent(song.id) + '?autoplay=1&enablejsapi=1';
+  $('yt').appendChild(video);
+  $('ytClose').hidden = false;
+  return 'Playing ' + song.title + '. Say nothing more, so the song can be heard.';
+}
+$('ytClose').onclick = closeSong;
 
 function showNews(result) {
   let items = [];
@@ -692,7 +759,7 @@ const actions = {
   news: () => ask('Tell me the top news headlines.'),
   weather: () => ask('Tell me the weather.'),
   youtube: () => openPage('https://www.youtube.com', 'youtube'),
-  off: () => { stop(); pauseSong(); if (cam) $('camBtn').click(); }
+  off: () => { stop(); closeSong(); pauseSong(); if (cam) $('camBtn').click(); }
 };
 const showMenu = open => { $('menu').hidden = !open; $('fab').setAttribute('aria-expanded', open); };
 $('fab').onclick = () => showMenu($('menu').hidden);
