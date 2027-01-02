@@ -5,53 +5,102 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FRIDAY Live</title>
 <style>
-body{margin:0;background:radial-gradient(circle at 50% 0,#0a2a4d,#000 65%) #000;color:#e4f3ff;font:18px/1.5 system-ui,sans-serif;min-height:100vh;text-align:center}
-main{max-width:640px;margin:auto;padding:20px}
-h1{color:#1ea7ff;letter-spacing:.25em}
-#ring{width:150px;height:150px;margin:auto;border-radius:50%;border:6px dashed #1ea7ff;box-shadow:0 0 30px #1ea7ff}
-.on #ring{animation:turn 6s linear infinite}
-@keyframes turn{to{transform:rotate(360deg)}}
+*{box-sizing:border-box}
 [hidden]{display:none!important}
-button{font:inherit;padding:10px 24px;margin:14px 4px;border:1px solid #1ea7ff;background:#06101d;color:#e4f3ff;cursor:pointer}
-#log{text-align:left;white-space:pre-wrap;color:#9cc4e4}
-a{color:#1ea7ff}
-#bar{display:flex;gap:8px;margin:8px 0}
-#ask{flex:1;min-width:0;font:inherit;padding:10px;border:1px solid #1ea7ff;background:#06101d;color:#e4f3ff}
-#bar button{margin:0}
-/* Controls and camera stay in place; only the chat scrolls. */
-body{height:100vh;height:100dvh;min-height:0;overflow:hidden}
-main{box-sizing:border-box;max-width:980px;height:100%;padding:10px;display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
-#side,#chat{min-height:0;min-width:0}
-#side{overflow-y:auto}
-#chat{display:flex;flex-direction:column}
-#log{flex:1;min-height:0;overflow-y:auto;overflow-wrap:anywhere;border:1px solid #143a5e;padding:0 10px}
-h1{margin:0;font-size:24px}
-#ring{width:70px;height:70px;border-width:4px;margin:8px auto}
-#side p{margin:6px 0;font-size:15px}
-#side button{margin:4px 2px;padding:6px 12px}
-@media(max-width:620px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#side{max-height:52vh;max-height:52dvh}h1,#ring{display:none}#video{width:140px!important}}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;color:#e4f3ff;font:16px/1.45 system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#0b2b55,#020916 60%,#01040b) #01040b}
+button,input{font:inherit;color:inherit;background:#06142acc;border:1px solid #1678c8;border-radius:12px;padding:8px 14px}
+button{cursor:pointer}
+button:hover{box-shadow:0 0 14px #1ea7ff88}
+button:focus-visible,input:focus-visible{outline:3px solid #6fd3ff}
+.app{height:100%;display:grid;gap:12px;padding:12px;grid-template-columns:150px 230px minmax(0,1fr) 290px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top top" "nav art centre right" "play play play tasks"}
+.panel{background:#04102299;border:1px solid #125a99;border-radius:16px;box-shadow:0 0 18px #1ea7ff26 inset;padding:12px;min-height:0;min-width:0}
+header{grid-area:top;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:28px;letter-spacing:.2em;color:#35c3ff;text-shadow:0 0 14px #1ea7ff}
+header small{display:block;color:#9cc4e4}
+#clock{font-size:28px;font-weight:700;text-align:right;line-height:1.1}
+#date{font-size:13px;font-weight:400;color:#9cc4e4}
+nav{grid-area:nav;display:flex;flex-direction:column;gap:6px;overflow:auto}
+nav button{text-align:left;border-color:transparent;background:none}
+nav button:first-child{background:#0d3d6e;border-color:#1ea7ff}
+#art{grid-area:art;overflow:auto;text-align:center;background:linear-gradient(#0000 45%,#041022ee),url(bg.jpg) center/cover,#041022aa}
+#video{width:100%;border-radius:12px;transform:scaleX(-1)}
+#art p{font-size:13px;color:#bfe0ff}
+#centre{grid-area:centre;display:flex;flex-direction:column;align-items:center;gap:8px}
+#centre h1{margin:0;letter-spacing:.5em;font-size:clamp(24px,5vh,46px);color:#35c3ff;text-shadow:0 0 16px #1ea7ff}
+#state{margin:0;text-align:center}
+#ring{flex:none;width:clamp(74px,17vh,150px);aspect-ratio:1;border-radius:50%;border:6px solid #25c8ff;box-shadow:0 0 30px #1ea7ff,0 0 24px #1ea7ff inset;font-size:clamp(28px,6vh,52px);padding:0}
+.on #ring{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 60px #4fd8ff,0 0 40px #4fd8ff inset}}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#log{flex:1;width:100%;min-height:90px;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap;border:1px solid #125a99;border-radius:12px;padding:0 12px;color:#bfe0ff}
+#bar{display:flex;gap:8px;width:100%}
+#ask{flex:1;min-width:0}
+.news{white-space:normal;font-size:20px;color:#fff}
+.news h3{margin:10px 0 6px;color:#35c3ff}
+.news div{border-left:3px solid #25c8ff;background:#0a2445;border-radius:8px;padding:10px 12px;margin:8px 0}
+.news small{display:block;font-size:13px;color:#9cc4e4}
+body.big #centre h1,body.big #ring,body.big #state{display:none}
+#right{grid-area:right;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:0;background:none;border:0;box-shadow:none}
+#right>section{flex:none}
+h2{font-size:16px;margin:0 0 10px;color:#35c3ff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{padding:10px 2px;font-size:12px}
+.grid span{display:block;font-size:24px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:0}
+dd{margin:0;color:#5dff9a}
+#player{grid-area:play}
+#song{margin:0 0 8px;overflow-wrap:anywhere}
+#wave{display:flex;align-items:flex-end;gap:3px;height:34px;flex:1;min-width:80px}
+#wave i{flex:1;height:15%;background:linear-gradient(#b65cff,#1ea7ff)}
+.playing #wave i{animation:bounce .8s ease-in-out infinite alternate}
+@keyframes bounce{to{height:100%}}
+#todo{grid-area:tasks;overflow:auto;max-height:24vh}
+#todo form{display:flex;gap:6px}
+#todo input{flex:1;min-width:0}
+#todo ul{list-style:none;padding:0;margin:8px 0}
+#todo li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #123a63}
+#todo li button{padding:0 8px;border-radius:50%}
+@media(max-width:1000px){body{height:auto;overflow:auto}.app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"top" "nav" "centre" "art" "right" "play" "tasks"}nav{flex-direction:row;flex-wrap:wrap}#log{flex:none;height:50vh}#todo{max-height:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <div id="side">
-  <h1>FRIDAY</h1>
-  <div id="ring"></div>
-  <p id="state">Tap Talk to start</p>
-  <button id="talk">Talk</button>
-  <button id="mute">Mute mic</button>
-  <button id="camBtn">Camera</button>
-  <button id="saveFace" hidden>Remember a face</button>
-  <p>Hand signs (camera on): 👍 louder · 👎 softer · ✋ stop talking · ✊ mute mic · ✌️ unmute</p>
-  <video id="video" autoplay muted playsinline hidden style="display:block;width:220px;margin:auto;transform:scaleX(-1)"></video>
-  <p id="seen"></p>
-  <p><a href="./">Back to chat page</a></p>
+<div class="app">
+  <header><div><b>FRIDAY</b><small>Your personal AI assistant</small></div><div id="clock"><span id="time"></span><div id="date"></div></div></header>
+  <nav class="panel">
+    <button data-do="home">🏠 Home</button><button data-do="music">🎵 Music</button><button data-do="camera">📷 Camera</button>
+    <button data-do="settings">⚙️ Settings</button><button data-do="about">ℹ️ About</button><button data-do="off">⏻ Exit</button>
+  </nav>
+  <aside id="art" class="panel">
+    <video id="video" autoplay muted playsinline hidden></video>
+    <p id="seen"></p>
+    <button id="saveFace" hidden>Remember a face</button>
+    <p>Hand signs (camera on):<br>👍 louder · 👎 softer<br>✋ stop · ✊ mute · ✌️ unmute</p>
+  </aside>
+  <main id="centre" class="panel">
+    <h1>FRIDAY</h1>
+    <p id="state" aria-live="polite">Tap Talk to start</p>
+    <button id="ring" aria-label="Start or stop talking">🎙️</button>
+    <div class="row"><button id="talk">Talk</button><button id="mute">Mute mic</button><button id="camBtn">Camera</button><button id="bigBtn">⤢ Bigger chat</button></div>
+    <div id="log" aria-live="polite"></div>
+    <form id="bar"><input id="ask" placeholder="Ask FRIDAY anything" maxlength="4000" aria-label="Message" autocomplete="off"><button>Send</button></form>
+  </main>
+  <div id="right" class="panel">
+    <section class="panel"><h2>⚡ Quick actions</h2><div class="grid">
+      <button data-do="music"><span>🎵</span>Play music</button><button data-do="camera"><span>📷</span>Camera</button><button data-do="news"><span>📰</span>News</button>
+      <button data-do="youtube"><span>▶️</span>YouTube</button><button data-do="weather"><span>⛅</span>Weather</button><button data-do="off"><span>⏻</span>Shut down</button>
+    </div></section>
+    <section class="panel"><h2>📊 System status</h2><dl><dt>Connection</dt><dd id="sConn"></dd><dt>Microphone</dt><dd id="sMic"></dd><dt>Camera</dt><dd id="sCam"></dd><dt>Voice volume</dt><dd id="sVol"></dd></dl></section>
   </div>
-  <div id="chat">
-  <div id="log" aria-live="polite"></div>
-  <form id="bar"><input id="ask" placeholder="Ask FRIDAY anything" maxlength="4000" aria-label="Message" autocomplete="off"><button>Send</button></form>
-  </div>
-</main>
+  <section id="player" class="panel"><h2>🎵 Now playing</h2><p id="song">No song chosen</p>
+    <div class="row"><button id="pick">Choose songs</button><button id="shuffle" aria-pressed="false">🔀</button><button id="prev" aria-label="Previous">⏮</button><button id="playBtn" aria-label="Play or pause">⏯</button><button id="next" aria-label="Next">⏭</button><button id="repeat" aria-pressed="false">🔁</button><div id="wave"></div></div>
+    <input id="files" type="file" accept="audio/*" multiple hidden><audio id="audio"></audio>
+  </section>
+  <section id="todo" class="panel"><h2>✅ Tasks</h2>
+    <form id="taskForm"><input id="taskText" placeholder="New task" maxlength="500" aria-label="New task"><button>Add</button></form>
+    <ul id="tasks"></ul>
+  </section>
+</div>
 <script src="sound.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -213,7 +262,7 @@ function sendMic() {
   const node = inCtx.createScriptProcessor(2048, 1, 1);
   node.onaudioprocess = e => {
     if (!ws || ws.readyState !== 1) return;
-    const pcm = Int16Array.from(e.inputBuffer.getChannelData(0), v => muted || window.FridaySound?.playing ? 0 : Math.max(-1, Math.min(1, v)) * 32767);
+    const pcm = Int16Array.from(e.inputBuffer.getChannelData(0), v => muted || window.FridaySound?.playing || songOn() ? 0 : Math.max(-1, Math.min(1, v)) * 32767);
     const data = btoa(String.fromCharCode(...new Uint8Array(pcm.buffer)));
     ws.send(JSON.stringify({ realtimeInput: { audio: { data, mimeType: 'audio/pcm;rate=16000' } } }));
   };
@@ -350,7 +399,8 @@ async function runTool(f, socket) {
     if (f.name === 'read_emails') JSON.parse(result).forEach(m => { senders[m.id] = m.from; });
   }
   catch (e) { result = 'Failed: ' + e.message; }
-  if (/task|note|get_data/.test(f.name)) window.parent.refresh?.();
+  if (f.name === 'add_task' || f.name === 'done_task') loadTasks();
+  if (f.name === 'get_news' && String(result).startsWith('[')) showNews(result);
   // Show on screen what each tool did, so problems can be seen.
   write('Tool', f.name + ': ' + (String(result).startsWith('[') ? 'got data' : String(result).slice(0, 200)) + ' '); who = '';
   if (ws === socket && socket.readyState === 1)
@@ -581,7 +631,7 @@ function handSign(name) {
   if (held < 3) return;
   if ((name === 'Thumb_Up' || name === 'Thumb_Down') && held % 3 === 0) return setVolume(volume + (name === 'Thumb_Up' ? 0.1 : -0.1));
   if (held !== 3) return;
-  if (name === 'Open_Palm' && playing.length) { hush = true; quiet(); }
+  if (name === 'Open_Palm') { if (playing.length) { hush = true; quiet(); } pauseSong(); }
   if (name === 'Closed_Fist') setMuted(true);
   if (name === 'Victory') setMuted(false);
 }
@@ -602,6 +652,122 @@ if (location.search.includes('auto=1')) {
 document.addEventListener('pointerdown', () => window.FridaySound?.stop(), true);
 $('mute').onclick = () => setMuted(!muted);
 $('talk').onclick = () => (mic || ws || inCtx) ? stop() : start();
+
+// ---- Dashboard ----
+const songOn = () => { const a = $('audio'); return !!a && a.paused === false; };
+const pauseSong = () => { if (songOn()) $('audio').pause(); };
+
+function showNews(result) {
+  let items = [];
+  try { items = JSON.parse(result); } catch (e) { return; }
+  const box = document.createElement('div');
+  box.className = 'news';
+  const title = document.createElement('h3');
+  title.textContent = '📰 Headlines from Google News';
+  box.appendChild(title);
+  items.forEach(item => {
+    const card = document.createElement('div'), when = document.createElement('small');
+    card.textContent = item.title;
+    when.textContent = new Date(item.published).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+    card.appendChild(when);
+    box.appendChild(card);
+  });
+  $('log').appendChild(box); who = '';
+  document.body.classList.add('big');
+  box.scrollIntoView({ block: 'start' });
+}
+
+function showTasks(dash) {
+  const list = $('tasks');
+  list.textContent = '';
+  const open = dash.tasks.filter(t => t.status === 'open');
+  if (!open.length) list.textContent = 'Nothing to do';
+  open.forEach(t => {
+    const li = document.createElement('li'), done = document.createElement('button'), text = document.createElement('span');
+    done.textContent = '✓'; done.title = 'Mark done'; text.textContent = t.text;
+    done.onclick = async () => {
+      done.disabled = true;
+      try { showTasks((await call({ type: 'done', id: t.id })).dashboard); }
+      catch (e) { state(e.message); done.disabled = false; }
+    };
+    li.append(done, text);
+    list.appendChild(li);
+  });
+}
+
+async function loadTasks() {
+  if (!get('url') || !get('pass')) return;
+  try { showTasks((await call({ type: 'dashboard' })).dashboard); }
+  catch (e) { $('tasks').textContent = 'Could not load tasks: ' + e.message; }
+}
+
+$('taskForm').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('taskText').value.trim();
+  if (!text) return;
+  try { await call({ type: 'tool', name: 'add_task', args: { text } }); $('taskText').value = ''; loadTasks(); }
+  catch (err) { state(err.message); }
+};
+
+function settings() {
+  const u = prompt('Paste your web app URL (ends in /exec)', get('url'));
+  if (u === null) return;
+  const p = prompt('Type your passcode', get('pass'));
+  if (p === null) return;
+  put('url', u.trim()); put('pass', p);
+  loadTasks();
+}
+
+function ask(text) { $('ask').value = text; $('bar').requestSubmit(); }
+
+const actions = {
+  home: () => document.body.classList.remove('big'),
+  camera: () => $('camBtn').click(),
+  settings,
+  about: () => alert('FRIDAY, your personal assistant.'),
+  news: () => ask('Tell me the top news headlines.'),
+  weather: () => ask('Tell me the weather.'),
+  youtube: () => openPage('https://www.youtube.com', 'youtube'),
+  off: () => { stop(); pauseSong(); if (cam) $('camBtn').click(); }
+};
+actions.music = () => songs.length ? $('playBtn').click() : $('files').click();
+document.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => actions[b.dataset.do](); });
+$('ring').onclick = () => $('talk').click();
+$('bigBtn').onclick = () => document.body.classList.toggle('big');
+
+// Music player for songs on this computer.
+let songs = [], at = 0, shuffle = false, repeat = false;
+function playSong(i) {
+  if (!songs.length) return;
+  at = (i + songs.length) % songs.length;
+  if ($('audio').src) URL.revokeObjectURL($('audio').src);
+  $('audio').src = URL.createObjectURL(songs[at]);
+  $('song').textContent = songs[at].name;
+  $('audio').play().catch(() => state('Tap play to start the song.'));
+}
+const nextSong = () => playSong(shuffle && songs.length > 1 ? at + 1 + Math.floor(Math.random() * (songs.length - 1)) : at + 1);
+$('pick').onclick = () => $('files').click();
+$('files').onchange = () => { songs = [...$('files').files]; playSong(0); };
+$('playBtn').onclick = () => !songs.length ? $('files').click() : songOn() ? $('audio').pause() : $('audio').play();
+$('next').onclick = nextSong;
+$('prev').onclick = () => playSong(at - 1);
+$('shuffle').onclick = () => { shuffle = !shuffle; $('shuffle').setAttribute('aria-pressed', shuffle); $('shuffle').style.background = shuffle ? '#1678c8' : ''; };
+$('repeat').onclick = () => { repeat = !repeat; $('repeat').setAttribute('aria-pressed', repeat); $('repeat').style.background = repeat ? '#1678c8' : ''; };
+$('audio').onended = () => repeat ? playSong(at) : nextSong();
+$('audio').onplay = () => $('player').classList.add('playing');
+$('audio').onpause = () => $('player').classList.remove('playing');
+for (let i = 0; i < 40; i++) { const bar = document.createElement('i'); bar.style.animationDelay = (i % 7) / 10 + 's'; $('wave').appendChild(bar); }
+
+setInterval(() => {
+  const d = new Date();
+  $('time').textContent = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  $('date').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  $('sConn').textContent = ws && ws.readyState === 1 ? 'Live' : 'Off';
+  $('sMic').textContent = !mic ? 'Off' : muted || songOn() ? 'Muted' : 'Active';
+  $('sCam').textContent = cam ? 'Active' : 'Off';
+  $('sVol').textContent = Math.round(volume * 100) + '%';
+}, 500);
+loadTasks();
 </script>
 </body>
 </html>
