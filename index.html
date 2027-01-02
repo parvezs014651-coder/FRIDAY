@@ -50,6 +50,8 @@ button,input{border-radius:2px}
 #core text{fill:var(--ink);stroke:none;font:600 17px Rajdhani,system-ui,sans-serif;letter-spacing:.2em}
 #state{text-align:center;color:var(--main);margin:0 0 10px}
 #log{height:40vh}
+#wakeBtn,#speakBtn,#camBtn,#faceBtn,main>section:first-child{display:none!important}
+main{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -379,6 +381,7 @@ else add('Welcome. Tap Settings to connect.', 'info');
   const btn = document.createElement('button');
   btn.textContent = '🎙 Live talk';
   document.querySelector('header').appendChild(btn);
+  btn.hidden = true;
   let frame = null;
   btn.onclick = () => {
     if (frame) { // closing also stops the live microphone
@@ -391,11 +394,12 @@ else add('Welcome. Tap Settings to connect.', 'info');
     frame = document.createElement('iframe');
     frame.src = 'live.html?v=' + Date.now();
     frame.allow = 'microphone; camera';
-    frame.style.cssText = 'display:block;width:100%;max-width:980px;height:75vh;margin:auto;border:1px solid #1ea7ff';
-    frame.onload = () => frame.contentDocument.querySelector('a')?.parentElement.remove();
+    frame.style.cssText = 'display:block;width:100%;max-width:980px;height:calc(100vh - 90px);min-height:420px;margin:auto;border:1px solid #1ea7ff';
+    frame.onload = () => frame.contentDocument?.querySelector('a')?.parentElement.remove();
     document.querySelector('header').after(frame);
     btn.textContent = 'Close live talk';
   };
+  btn.onclick();
 })();
 </script>
 </body>
