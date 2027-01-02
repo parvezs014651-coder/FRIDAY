@@ -7,99 +7,65 @@
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;height:100vh;height:100dvh;overflow:hidden;color:#e4f3ff;font:16px/1.45 system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#0b2b55,#020916 60%,#01040b) #01040b}
-button,input{font:inherit;color:inherit;background:#06142acc;border:1px solid #1678c8;border-radius:12px;padding:8px 14px}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;color:#e4f3ff;font:18px/1.5 system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#0a2a4d,#000 65%) #000;text-align:center}
+main{max-width:680px;height:100%;margin:auto;padding:12px 16px;display:flex;flex-direction:column;align-items:center;gap:8px}
+h1{margin:0;color:#1ea7ff;letter-spacing:.25em}
+button,input{font:inherit;color:inherit;background:#06101d;border:1px solid #1ea7ff;padding:8px 14px}
 button{cursor:pointer}
-button:hover{box-shadow:0 0 14px #1ea7ff88}
 button:focus-visible,input:focus-visible{outline:3px solid #6fd3ff}
-.app{height:100%;display:grid;gap:12px;padding:12px;grid-template-columns:150px 230px minmax(0,1fr) 290px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top top" "nav art centre right" "play play play tasks"}
-.panel{background:#04102299;border:1px solid #125a99;border-radius:16px;box-shadow:0 0 18px #1ea7ff26 inset;padding:12px;min-height:0;min-width:0}
-header{grid-area:top;display:flex;justify-content:space-between;align-items:center}
-header b{font-size:28px;letter-spacing:.2em;color:#35c3ff;text-shadow:0 0 14px #1ea7ff}
-header small{display:block;color:#9cc4e4}
-#clock{font-size:28px;font-weight:700;text-align:right;line-height:1.1}
-#date{font-size:13px;font-weight:400;color:#9cc4e4}
-nav{grid-area:nav;display:flex;flex-direction:column;gap:6px;overflow:auto}
-nav button{text-align:left;border-color:transparent;background:none}
-nav button:first-child{background:#0d3d6e;border-color:#1ea7ff}
-#art{grid-area:art;overflow:auto;text-align:center;background:linear-gradient(#0000 45%,#041022ee),url(bg.jpg) center/cover,#041022aa}
-#video{width:100%;border-radius:12px;transform:scaleX(-1)}
-#art p{font-size:13px;color:#bfe0ff}
-#centre{grid-area:centre;display:flex;flex-direction:column;align-items:center;gap:8px}
-#centre h1{margin:0;letter-spacing:.5em;font-size:clamp(24px,5vh,46px);color:#35c3ff;text-shadow:0 0 16px #1ea7ff}
-#state{margin:0;text-align:center}
-#ring{flex:none;width:clamp(74px,17vh,150px);aspect-ratio:1;border-radius:50%;border:6px solid #25c8ff;box-shadow:0 0 30px #1ea7ff,0 0 24px #1ea7ff inset;font-size:clamp(28px,6vh,52px);padding:0}
-.on #ring{animation:glow 1.6s ease-in-out infinite}
-@keyframes glow{50%{box-shadow:0 0 60px #4fd8ff,0 0 40px #4fd8ff inset}}
-.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#log{flex:1;width:100%;min-height:90px;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap;border:1px solid #125a99;border-radius:12px;padding:0 12px;color:#bfe0ff}
-#bar{display:flex;gap:8px;width:100%}
+#ring{flex:none;width:clamp(80px,16vh,140px);aspect-ratio:1;border-radius:50%;border:6px dashed #1ea7ff;box-shadow:0 0 30px #1ea7ff;background:none;font-size:32px;padding:0}
+.on #ring{animation:turn 6s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+#state,#seen,#song{margin:0}
+#video{width:240px;max-height:24vh;transform:scaleX(-1)}
+#log{flex:1;min-height:80px;width:100%;overflow-y:auto;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;color:#9cc4e4}
+#bar{display:flex;gap:8px;width:100%;padding-right:64px}
 #ask{flex:1;min-width:0}
-.news{white-space:normal;font-size:20px;color:#fff}
-.news h3{margin:10px 0 6px;color:#35c3ff}
-.news div{border-left:3px solid #25c8ff;background:#0a2445;border-radius:8px;padding:10px 12px;margin:8px 0}
+.news{white-space:normal;font-size:21px;color:#fff}
+.news h3{margin:10px 0 6px;color:#1ea7ff}
+.news div{border-left:3px solid #1ea7ff;background:#06182d;padding:10px 12px;margin:8px 0}
 .news small{display:block;font-size:13px;color:#9cc4e4}
-body.big #centre h1,body.big #ring,body.big #state{display:none}
-#right{grid-area:right;display:flex;flex-direction:column;gap:12px;overflow:auto;padding:0;background:none;border:0;box-shadow:none}
-#right>section{flex:none}
-h2{font-size:16px;margin:0 0 10px;color:#35c3ff}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.grid button{padding:10px 2px;font-size:12px}
-.grid span{display:block;font-size:24px}
-dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:0}
-dd{margin:0;color:#5dff9a}
-#player{grid-area:play}
-#song{margin:0 0 8px;overflow-wrap:anywhere}
-#wave{display:flex;align-items:flex-end;gap:3px;height:34px;flex:1;min-width:80px}
-#wave i{flex:1;height:15%;background:linear-gradient(#b65cff,#1ea7ff)}
-.playing #wave i{animation:bounce .8s ease-in-out infinite alternate}
-@keyframes bounce{to{height:100%}}
-#todo{grid-area:tasks;overflow:auto;max-height:24vh}
-#todo form{display:flex;gap:6px}
-#todo input{flex:1;min-width:0}
-#todo ul{list-style:none;padding:0;margin:8px 0}
-#todo li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #123a63}
-#todo li button{padding:0 8px;border-radius:50%}
-@media(max-width:1000px){body{height:auto;overflow:auto}.app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"top" "nav" "centre" "art" "right" "play" "tasks"}nav{flex-direction:row;flex-wrap:wrap}#log{flex:none;height:50vh}#todo{max-height:none}}
+#fab{position:fixed;right:14px;bottom:12px;width:54px;height:54px;border-radius:50%;font-size:24px;padding:0;background:#1ea7ff;color:#00111f;box-shadow:0 0 18px #1ea7ff}
+#menu{position:fixed;right:14px;bottom:76px;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 96px);overflow-y:auto;background:#06101df5;border:1px solid #1ea7ff;border-radius:12px;padding:12px;text-align:left;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+h2{font-size:15px;margin:14px 0 6px;color:#1ea7ff}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+#taskForm{display:flex;gap:6px}
+#taskText{flex:1;min-width:0}
+#tasks{list-style:none;padding:0;margin:8px 0}
+#tasks li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #123a63}
+#tasks button{padding:0 8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<div class="app">
-  <header><div><b>FRIDAY</b><small>Your personal AI assistant</small></div><div id="clock"><span id="time"></span><div id="date"></div></div></header>
-  <nav class="panel">
-    <button data-do="home">🏠 Home</button><button data-do="music">🎵 Music</button><button data-do="camera">📷 Camera</button>
-    <button data-do="settings">⚙️ Settings</button><button data-do="about">ℹ️ About</button><button data-do="off">⏻ Exit</button>
-  </nav>
-  <aside id="art" class="panel">
-    <video id="video" autoplay muted playsinline hidden></video>
-    <p id="seen"></p>
-    <button id="saveFace" hidden>Remember a face</button>
-    <p>Hand signs (camera on):<br>👍 louder · 👎 softer<br>✋ stop · ✊ mute · ✌️ unmute</p>
-  </aside>
-  <main id="centre" class="panel">
-    <h1>FRIDAY</h1>
-    <p id="state" aria-live="polite">Tap Talk to start</p>
-    <button id="ring" aria-label="Start or stop talking">🎙️</button>
-    <div class="row"><button id="talk">Talk</button><button id="mute">Mute mic</button><button id="camBtn">Camera</button><button id="bigBtn">⤢ Bigger chat</button></div>
-    <div id="log" aria-live="polite"></div>
-    <form id="bar"><input id="ask" placeholder="Ask FRIDAY anything" maxlength="4000" aria-label="Message" autocomplete="off"><button>Send</button></form>
-  </main>
-  <div id="right" class="panel">
-    <section class="panel"><h2>⚡ Quick actions</h2><div class="grid">
-      <button data-do="music"><span>🎵</span>Play music</button><button data-do="camera"><span>📷</span>Camera</button><button data-do="news"><span>📰</span>News</button>
-      <button data-do="youtube"><span>▶️</span>YouTube</button><button data-do="weather"><span>⛅</span>Weather</button><button data-do="off"><span>⏻</span>Shut down</button>
-    </div></section>
-    <section class="panel"><h2>📊 System status</h2><dl><dt>Connection</dt><dd id="sConn"></dd><dt>Microphone</dt><dd id="sMic"></dd><dt>Camera</dt><dd id="sCam"></dd><dt>Voice volume</dt><dd id="sVol"></dd></dl></section>
+<main>
+  <h1>FRIDAY</h1>
+  <button id="ring" aria-label="Start or stop talking">🎙️</button>
+  <p id="state" aria-live="polite">Tap the circle to talk</p>
+  <video id="video" autoplay muted playsinline hidden></video>
+  <p id="seen"></p>
+  <div id="log" aria-live="polite"></div>
+  <form id="bar"><input id="ask" placeholder="Ask FRIDAY anything" maxlength="4000" aria-label="Message" autocomplete="off"><button>Send</button></form>
+</main>
+<button id="fab" aria-label="All options" aria-expanded="false">☰</button>
+<div id="menu" hidden>
+  <div class="grid">
+    <button id="talk">Talk</button><button id="mute">Mute mic</button>
+    <button id="camBtn">Camera</button><button id="saveFace" hidden>Remember a face</button>
+    <button data-do="news">📰 News</button><button data-do="weather">⛅ Weather</button>
+    <button data-do="youtube">▶️ YouTube</button><button data-do="settings">⚙️ Settings</button>
+    <button data-do="off">⏻ Shut down</button>
   </div>
-  <section id="player" class="panel"><h2>🎵 Now playing</h2><p id="song">No song chosen</p>
-    <div class="row"><button id="pick">Choose songs</button><button id="shuffle" aria-pressed="false">🔀</button><button id="prev" aria-label="Previous">⏮</button><button id="playBtn" aria-label="Play or pause">⏯</button><button id="next" aria-label="Next">⏭</button><button id="repeat" aria-pressed="false">🔁</button><div id="wave"></div></div>
+  <section id="player"><h2>🎵 Music</h2><p id="song">No song chosen</p>
+    <div class="row"><button id="pick">Choose songs</button><button id="shuffle" aria-pressed="false">🔀</button><button id="prev" aria-label="Previous">⏮</button><button id="playBtn" aria-label="Play or pause">⏯</button><button id="next" aria-label="Next">⏭</button><button id="repeat" aria-pressed="false">🔁</button></div>
     <input id="files" type="file" accept="audio/*" multiple hidden><audio id="audio"></audio>
   </section>
-  <section id="todo" class="panel"><h2>✅ Tasks</h2>
-    <form id="taskForm"><input id="taskText" placeholder="New task" maxlength="500" aria-label="New task"><button>Add</button></form>
-    <ul id="tasks"></ul>
-  </section>
+  <h2>✅ Tasks</h2>
+  <form id="taskForm"><input id="taskText" placeholder="New task" maxlength="500" aria-label="New task"><button>Add</button></form>
+  <ul id="tasks"></ul>
+  <h2>✋ Hand signs (camera on)</h2>
+  <p>👍 louder · 👎 softer · ✋ stop · ✊ mute · ✌️ unmute</p>
 </div>
 <script src="sound.js"></script>
 <script>
@@ -230,7 +196,7 @@ function stop(message) {
   ws = mic = inCtx = outCtx = gain = null; sending = false; retries = 0; greeted.clear(); muted = false; $('mute').textContent = 'Mute mic'; playing = []; who = '';
   document.body.className = '';
   $('talk').textContent = 'Talk';
-  state(message || 'Tap Talk to start');
+  state(message || 'Tap the circle to talk');
 }
 
 function quiet() {
@@ -401,6 +367,8 @@ async function runTool(f, socket) {
   catch (e) { result = 'Failed: ' + e.message; }
   if (f.name === 'add_task' || f.name === 'done_task') loadTasks();
   if (f.name === 'get_news' && String(result).startsWith('[')) showNews(result);
+  if (f.name === 'get_news' && !String(result).startsWith('['))
+    write('Setup', 'Your web app URL did not return news. Open the URL in a new tab: it should say FRIDAY backend version 3 is running. ');
   // Show on screen what each tool did, so problems can be seen.
   write('Tool', f.name + ': ' + (String(result).startsWith('[') ? 'got data' : String(result).slice(0, 200)) + ' '); who = '';
   if (ws === socket && socket.readyState === 1)
@@ -467,7 +435,7 @@ async function connect() {
 // Try again by itself, three times, waiting longer each time.
 function retry(reason) {
   if (!inCtx) return;
-  if (retries >= 3) return stop(reason + '. Tap Talk to try again.');
+  if (retries >= 3) return stop(reason + '. Tap the circle to try again.');
   const ctx = inCtx;
   state(reason + '. Reconnecting');
   setTimeout(() => { if (inCtx === ctx) connect(); }, 2000 * 2 ** retries++);
@@ -598,7 +566,7 @@ $('bar').onsubmit = e => {
   e.preventDefault();
   const text = $('ask').value.trim();
   if (!text) return;
-  if (!ws || ready !== ws || ws.readyState !== 1) return state('Tap Talk first, then send your message.');
+  if (!ws || ready !== ws || ws.readyState !== 1) return state('Tap the circle first, then send your message.');
   quiet(); hush = false;
   write('You', text); who = '';
   tell(text);
@@ -673,7 +641,6 @@ function showNews(result) {
     box.appendChild(card);
   });
   $('log').appendChild(box); who = '';
-  document.body.classList.add('big');
   box.scrollIntoView({ block: 'start' });
 }
 
@@ -721,19 +688,17 @@ function settings() {
 function ask(text) { $('ask').value = text; $('bar').requestSubmit(); }
 
 const actions = {
-  home: () => document.body.classList.remove('big'),
-  camera: () => $('camBtn').click(),
   settings,
-  about: () => alert('FRIDAY, your personal assistant.'),
   news: () => ask('Tell me the top news headlines.'),
   weather: () => ask('Tell me the weather.'),
   youtube: () => openPage('https://www.youtube.com', 'youtube'),
   off: () => { stop(); pauseSong(); if (cam) $('camBtn').click(); }
 };
-actions.music = () => songs.length ? $('playBtn').click() : $('files').click();
-document.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => actions[b.dataset.do](); });
+const showMenu = open => { $('menu').hidden = !open; $('fab').setAttribute('aria-expanded', open); };
+$('fab').onclick = () => showMenu($('menu').hidden);
+document.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => { showMenu(false); actions[b.dataset.do](); }; });
+$('talk').addEventListener('click', () => showMenu(false));
 $('ring').onclick = () => $('talk').click();
-$('bigBtn').onclick = () => document.body.classList.toggle('big');
 
 // Music player for songs on this computer.
 let songs = [], at = 0, shuffle = false, repeat = false;
@@ -756,17 +721,6 @@ $('repeat').onclick = () => { repeat = !repeat; $('repeat').setAttribute('aria-p
 $('audio').onended = () => repeat ? playSong(at) : nextSong();
 $('audio').onplay = () => $('player').classList.add('playing');
 $('audio').onpause = () => $('player').classList.remove('playing');
-for (let i = 0; i < 40; i++) { const bar = document.createElement('i'); bar.style.animationDelay = (i % 7) / 10 + 's'; $('wave').appendChild(bar); }
-
-setInterval(() => {
-  const d = new Date();
-  $('time').textContent = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-  $('date').textContent = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  $('sConn').textContent = ws && ws.readyState === 1 ? 'Live' : 'Off';
-  $('sMic').textContent = !mic ? 'Off' : muted || songOn() ? 'Muted' : 'Active';
-  $('sCam').textContent = cam ? 'Active' : 'Off';
-  $('sVol').textContent = Math.round(volume * 100) + '%';
-}, 500);
 loadTasks();
 </script>
 </body>
